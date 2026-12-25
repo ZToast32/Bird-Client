@@ -43,6 +43,10 @@
 #include "FileSystem.h"
 
 #include "MainWindow.h"
+#include <algorithm>
+#include "InstanceList.h"
+#include "minecraft/MinecraftInstance.h"
+#include "ui/widgets/BirdHome.h"
 #include "ui/GuiUtil.h"
 #include "ui_MainWindow.h"
 
@@ -341,6 +345,31 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
             [](const QString& groupName) -> bool { return APPLICATION->instances()->isGroupCollapsed(groupName); });
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
         ui->horizontalLayout->addWidget(view);
+
+        auto home = new BirdHome(ui->centralWidget);
+        home->list = [] {
+            QList<MinecraftInstance*> all;
+            for (int i = 0; i < APPLICATION->instances()->count(); i++)
+                all.append(APPLICATION->instances()->at(i));
+            std::sort(all.begin(), all.end(), [](auto a, auto b) { return a->lastLaunch() > b->lastLaunch(); });
+            QList<QPair<QString, QString>> out;
+            for (auto inst : all)
+                out.append({ inst->id(), inst->name() });
+            return out;
+        };
+        home->select = [this](const QString& id) { setSelectedInstanceById(id); };
+        home->play = [this](const QString& id) {
+            setSelectedInstanceById(id);
+            on_actionLaunchInstance_triggered();
+        };
+        home->edit = [this](const QString& id) {
+            setSelectedInstanceById(id);
+            ui->actionEditInstance->trigger();
+        };
+        home->add = [this] { ui->actionAddInstance->trigger(); };
+        ui->horizontalLayout->addWidget(home);
+        view->hide();
+        ui->instanceToolBar->hide();
     }
     // The cat background
     {
