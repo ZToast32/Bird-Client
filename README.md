@@ -1,3 +1,10 @@
+# Bird Launcher
+
+A fork of Prism Launcher. It is not Prism Launcher and is not endorsed by or affiliated with the Prism Launcher project.
+Licensed under GPL-3.0.
+
+---
+
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="/program_info/org.prismlauncher.PrismLauncher.logo-darkmode.svg">
