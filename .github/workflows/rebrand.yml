@@ -1,0 +1,68 @@
+name: Rebrand to Bird
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  rebrand:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow==11.0.0
+      - name: Apply Bird branding
+        run: |
+          python3 - <<'PY'
+          import re
+          from PIL import Image, ImageDraw
+
+          def setvar(path, name, value):
+              s = open(path, encoding="utf-8").read()
+              pattern = r'(set\(' + name + r'\s+)"(?:[^"\\]|\\.)*"'
+              s, n = re.subn(pattern, lambda m: m.group(1) + '"' + value + '"', s, count=1)
+              assert n == 1, name
+              open(path, "w", encoding="utf-8").write(s)
+
+          repo = "https://github.com/ZToast32/Bird-Client"
+          info = "program_info/CMakeLists.txt"
+          for k, v in {"Launcher_CommonName": "BirdLauncher", "Launcher_DisplayName": "Bird Launcher",
+                       "Launcher_Domain": "github.com/ZToast32", "Launcher_Git": repo}.items():
+              setvar(info, k, v)
+          # Prism's keys and links must not be reused by a fork
+          root = {"Launcher_MSA_CLIENT_ID": "", "Launcher_CURSEFORGE_API_KEY": "", "Launcher_IMGUR_CLIENT_ID": "",
+                  "Launcher_UPDATER_GITHUB_REPO": "", "Launcher_BUG_TRACKER_URL": repo + "/issues",
+                  "Launcher_NEWS_RSS_URL": repo + "/releases.atom", "Launcher_NEWS_OPEN_URL": repo + "/releases",
+                  "Launcher_WIKI_URL": repo, "Launcher_HELP_URL": repo,
+                  "Launcher_MATRIX_URL": "", "Launcher_DISCORD_URL": "", "Launcher_SUBREDDIT_URL": ""}
+          for k, v in root.items():
+              setvar("CMakeLists.txt", k, v)
+
+          art = ["................", "................", ".......####.....", "......######....",
+                 "......###o##yy..", ".....#######y...", ".#..########....", ".###########....",
+                 "..#########.....", "...#######......", ".....#####......", "......y..y......",
+                 ".....yy.yy......", "................", "................", "................"]
+          colors = {"#": "#4CC9F0", "y": "#FFD166", "o": "#0B1220"}
+          cells = [(x, y, colors[c]) for y, row in enumerate(art) for x, c in enumerate(row) if c != "."]
+
+          img = Image.new("RGBA", (256, 256))
+          d = ImageDraw.Draw(img)
+          d.rounded_rectangle([0, 0, 255, 255], 48, fill="#0B1220")
+          for x, y, c in cells:
+              d.rectangle([x * 16, y * 16, x * 16 + 15, y * 16 + 15], fill=c)
+          base = "program_info/org.prismlauncher.PrismLauncher"
+          img.save(base + "_256.png")
+          img.save("program_info/prismlauncher.ico", sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
+          svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#0B1220"/>'
+          svg += "".join(f'<rect x="{x}" y="{y}" width="1.02" height="1.02" fill="{c}"/>' for x, y, c in cells) + "</svg>"
+          for end in (".svg", ".logo.svg", ".logo-darkmode.svg"):
+              open(base + end, "w").write(svg)
+
+          readme = ("# Bird Launcher\n\nA fork of Prism Launcher. It is not Prism Launcher and is not "
+                    "endorsed by or affiliated with the Prism Launcher project.\nLicensed under GPL-3.0.\n\n")
+          old = open("README.md", encoding="utf-8").read()
+          open("README.md", "w", encoding="utf-8").write(readme + "---\n\n" + old)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git commit -am "Rebrand to Bird Launcher"
+          git push
